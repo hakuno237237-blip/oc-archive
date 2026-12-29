@@ -31,6 +31,10 @@ h1,h2,h3{text-wrap:balance}
 .crumbs a{color:var(--mut);text-decoration:none;overflow:hidden;text-overflow:ellipsis}.crumbs a:hover{color:var(--ink)}
 .tools{display:flex;gap:6px;margin-left:auto;align-items:center}
 @media(max-width:640px){.crumbs{display:none}}
+/* back button + hide-on-scroll top bar */
+.top{transition:transform .25s ease}.tabs{transition:top .25s ease}
+body.top-hide .top{transform:translateY(-100%)}body.top-hide .tabs{top:0}
+.ib.goback{flex:none;margin-left:-8px}
 
 /* controls */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:500 14px var(--sans);cursor:pointer;text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s}
@@ -549,13 +553,20 @@ function parse(h){h=decodeURIComponent((h||'').replace(/^#/,''));let m;
  if(m=/^p-([a-z0-9]+)-([a-z0-9]+)$/.exec(h))return{v:'paro',id:m[1],pid:m[2]};
  if(m=/^c-([a-z0-9]+)(?:-([a-z0-9]+))?(?:-([a-z0-9]+))?$/.exec(h))return{v:'char',id:m[1],tab:m[2]||'',item:m[3]||''};
  return{v:'home'}}
-function go(h){R=parse(h);try{if(location.hash.slice(1)!==h)history.pushState(null,'','#'+h)}catch(e){}render()}
+function go(h){R=parse(h);try{if(location.hash.slice(1)!==h)history.pushState({oc:((history.state&&history.state.oc)||0)+1},'','#'+h)}catch(e){}render()}
+function parentHash(){const r=R;
+ if(r.v==='char'){if(r.item)return 'c-'+r.id+'-'+r.tab;if(r.tab)return 'c-'+r.id;const c=C(r.id);return c&&W(c.worldId)?'w-'+c.worldId:''}
+ if(r.v==='paro')return 'w-'+r.id+'-paro';
+ if(r.v==='world'&&r.tab&&r.tab!=='chars')return 'w-'+r.id;
+ return ''}
+function goBack(){if(history.state&&history.state.oc>0)return history.back();const h=parentHash();R=parse(h);try{history.replaceState({oc:0},'','#'+h)}catch(e){}render()}
+{let y0=scrollY,tk=0;window.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimationFrame(()=>{tk=0;const y=scrollY,dy=y-y0,cl=document.body.classList;if(y<70){cl.remove('top-hide');y0=y}else if(dy>8){cl.add('top-hide');y0=y}else if(dy<-8){cl.remove('top-hide');y0=y}})},{passive:true})}
 window.addEventListener('popstate',()=>{R=parse(location.hash);render()});
 window.addEventListener('hashchange',()=>{const r=parse(location.hash);if(JSON.stringify(r)!==JSON.stringify(R)){R=r;render()}});
 const charTab=(c,type)=>c.tabs.find(t=>t.type===type);
 const charLink=(c,type)=>{const t=type&&charTab(c,type);return '#c-'+c.id+(t?'-'+t.id:'')};
 
-function render(){ROs.splice(0).forEach(o=>o.disconnect());GR=[];
+function render(){document.body.classList.remove('top-hide');ROs.splice(0).forEach(o=>o.disconnect());GR=[];
  if(R.v==='world'&&!W(R.id))R={v:'home'};
  if(R.v==='paro'&&!(W(R.id)&&W(R.id).paros.some(p=>p.id===R.pid)))R=W(R.id)?{v:'world',id:R.id,tab:'paro'}:{v:'home'};
  if(R.v==='char'&&!C(R.id))R={v:'home'};
@@ -569,7 +580,7 @@ function topbar(){let cr='';const sep='<span>/</span>';
  if(R.v==='world'||R.v==='paro'){const w=W(R.id);cr=`${sep}<a href="#w-${w.id}">${lbl('world:'+w.id+':name',w.name)}</a>`;if(R.v==='paro'){const p=w.paros.find(x=>x.id===R.pid);cr+=`${sep}<a href="#w-${w.id}-paro">${lbl('label:wParo',L('wParo'))}</a>${sep}<a href="#p-${w.id}-${p.id}">${lbl('paro:'+w.id+':'+p.id+':name',p.name)}</a>`}}
  if(R.v==='char'){const c=C(R.id),w=W(c.worldId);cr=(w?`${sep}<a href="#w-${w.id}">${lbl('world:'+w.id+':name',w.name)}</a>`:'')+`${sep}<a href="#c-${c.id}">${lbl('char:'+c.id+':name',c.name)}</a>`}
  if(R.v==='settings')cr=sep+'<a href="#settings">設定</a>';
- return `<header class="top"><a class="brand" href="#"><i></i>${lbl('site:title',S.site.title)}</a><nav class="crumbs" aria-label="位置">${cr}</nav><div class="tools">${PUB?'':`${GH.cfg?`<button class="btn sm ${DIRTY?'pri':''}" data-act="push" title="${DIRTY?'把修改上傳到 GitHub，大約一分鐘後網站更新':'所有修改都已上傳'}">${ic('cloud')}<span>${DIRTY?'上傳變更':'已同步'}</span></button>`:''}<button class="btn sm ${EDIT&&!GH.cfg?'pri':''}" data-act="toggleEdit" title="${EDIT?'切換成訪客看到的樣子':'開啟編輯'}">${ic(EDIT?'eye':'edit')}<span>${EDIT?'預覽':'編輯'}</span></button><a class="ib" href="#settings" aria-label="設定" title="設定">${ic('gear')}</a>`}</div></header>`}
+ return `<header class="top">${R.v!=='home'?`<button class="ib goback" data-act="goBack" aria-label="回上一頁" title="回上一頁">${ic('back')}</button>`:''}<a class="brand" href="#"><i></i>${lbl('site:title',S.site.title)}</a><nav class="crumbs" aria-label="位置">${cr}</nav><div class="tools">${PUB?'':`${GH.cfg?`<button class="btn sm ${DIRTY?'pri':''}" data-act="push" title="${DIRTY?'把修改上傳到 GitHub，大約一分鐘後網站更新':'所有修改都已上傳'}">${ic('cloud')}<span>${DIRTY?'上傳變更':'已同步'}</span></button>`:''}<button class="btn sm ${EDIT&&!GH.cfg?'pri':''}" data-act="toggleEdit" title="${EDIT?'切換成訪客看到的樣子':'開啟編輯'}">${ic(EDIT?'eye':'edit')}<span>${EDIT?'預覽':'編輯'}</span></button><a class="ib" href="#settings" aria-label="設定" title="設定">${ic('gear')}</a>`}</div></header>`}
 function footer(){const f=L('footer')||`© ${new Date().getFullYear()} ${S.site.title}`;return `<footer class="foot"><span>${esc(f)}</span>${PUB?`<button class="lk" data-act="manage">管理此網站</button>`:`<span>${GH.cfg?`已連線 GitHub：${esc(GH.cfg.owner)}/${esc(GH.cfg.repo)}`:storeOK?'資料自動保存在這個瀏覽器':'這個瀏覽器無法保存，請定期到設定匯出備份'}</span>`}</footer>`}
 
 /* ---------- home ---------- */
@@ -1066,6 +1077,7 @@ function genericDel(kind,d){const a=LIST[kind](d),x=a.find(y=>y.id===d.id);if(!x
  confirmBox(`刪除${NAMES[kind]}？`,kind==='Paro'?'它的子分支會接到上一層，角色在這個分支的版本會一併刪除。':'刪除後無法復原。',run)}
 function removeChars(ids){S.chars=S.chars.filter(c=>!ids.has(c.id));S.chars.forEach(c=>{if(ids.has(c.paroOf)){c.paroOf='';c.paroUnder=''}c.paros.forEach(v=>{if(ids.has(v.paroOf)){v.paroOf='';v.paroUnder=''}})});S.chars.forEach(c=>c.tabs.forEach(t=>{if(t.type==='gallery'||t.type==='articles')t.items.forEach(g=>{g.with=(g.with||[]).filter(x=>!ids.has(x))})}));S.chars.forEach(c=>c.relations=c.relations.filter(r=>!ids.has(r.to)));S.worlds.forEach(w=>w.events.forEach(e=>e.chars=e.chars.filter(x=>!ids.has(x))))}
 const A={
+ goBack(){goBack()},
  toggleEdit(){EDIT=!EDIT;try{localStorage.setItem('oc-edit',EDIT?'1':'0')}catch(e){}render()},
  addWorld(){worldForm()},editWorld(d){worldForm(W(d.id))},
  delWorld(d){const w=W(d.id),cs=charsOf(w.id);confirmBox(`刪除「${w.name}」？`,`會一併刪除其中 ${cs.length} 位角色、時間線與 Paro 分支，無法復原。建議先到設定匯出備份。`,()=>{removeChars(new Set(cs.map(c=>c.id)));S.worlds=S.worlds.filter(x=>x!==w);save();go('')})},
