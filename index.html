@@ -375,8 +375,8 @@ body.sorting,body.sorting *{cursor:grabbing!important;-webkit-user-select:none;u
 [class*="tc-bg-"]{border-radius:3px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .tc-bg-gray{background:color-mix(in srgb,#8f8d89 22%,transparent)}.tc-bg-brown{background:color-mix(in srgb,#9f6b53 22%,transparent)}.tc-bg-orange{background:color-mix(in srgb,#d9730d 20%,transparent)}.tc-bg-yellow{background:color-mix(in srgb,#dfab01 24%,transparent)}.tc-bg-green{background:color-mix(in srgb,#448361 20%,transparent)}.tc-bg-blue{background:color-mix(in srgb,#337ea9 20%,transparent)}.tc-bg-purple{background:color-mix(in srgb,#9065b0 20%,transparent)}.tc-bg-pink{background:color-mix(in srgb,#c14c8a 18%,transparent)}.tc-bg-red{background:color-mix(in srgb,#d44c47 18%,transparent)}
 .tc-fg-none,.tc-bg-none{color:inherit}
-.prose a[href^="#"],.wy a[href^="#"]{color:inherit;text-decoration:none;border-bottom:1.5px solid color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 9%,transparent);border-radius:3px 3px 0 0;padding:0 3px}
-.prose a[href^="#"]:hover{background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.prose a[href^="#"],.wy a[href^="#"]{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mut) 70%,transparent);text-decoration-thickness:1.5px;text-underline-offset:4px}
+.prose a[href^="#"]:hover{text-decoration-color:var(--ink)}
 .wpop{position:fixed;z-index:200;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.2);padding:12px;width:min(300px,calc(100vw - 16px));max-height:min(380px,62vh);overflow:auto}
 .wp-h{font-size:12px;color:var(--mut);margin:0 2px 6px}
 .wp-g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
@@ -1308,7 +1308,7 @@ async function boot(){storeOK=await DB.open();GH.load();
  let d=null;try{d=local?JSON.parse(local):null}catch(e){}
  let pref=true;try{pref=localStorage.getItem('oc-edit')!=='0'}catch(e){}
  if(GH.cfg){IMGBASE=GH.raw();PUB=false;EDIT=pref;
-  if(dirty&&d){S=norm(d);DIRTY=true}
+  if(dirty&&d){S=norm(d);DIRTY=true;setTimeout(async()=>{try{const r=await ghLoad(),b=await DB.get('baseSha');if(r.data&&r.sha&&b&&r.sha!==b)modal({title:'其他裝置上傳了新內容',body:'<p>GitHub 上有比較新的版本（可能是你在手機或其他裝置上傳的），所以這台裝置現在顯示的是舊的內容，加上這台自己還沒上傳的修改。</p><p><b>想看到新內容：</b>到右上角「設定」按「重新從 GitHub 載入」。這台還沒上傳的修改會消失。</p><p><b>想保留這台的修改：</b>先到「設定」按「匯出備份」存起來，再重新載入。</p>'})}catch(e){}},800)}
   else{try{const r=await ghLoad();if(r.data){S=norm(r.data);await DB.set('baseSha',r.sha);await DB.set('dirty','');DB.set('state',JSON.stringify(S))}else{S=norm(d||emb||sample());DIRTY=true}}catch(e){S=norm(d||emb||sample());setTimeout(()=>toast('暫時連不到 GitHub：'+e.message),300)}}}
  else{let online=null;if(/^https?:$/.test(location.protocol)){try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok)online=await r.json()}catch(e){}}
   if(online){S=norm(online);PUB=true;PUB_LOADED=true;EDIT=false}
