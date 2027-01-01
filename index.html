@@ -121,6 +121,7 @@ main{min-height:60vh}
 .chead .sub{font-size:18px;color:var(--mut);margin:0}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
 .tag{font-size:13px;padding:3px 11px;border-radius:999px;background:var(--soft)}
+.gch{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 2px 0;font-size:13px;color:var(--mut)}.gch>span{margin-right:2px}.gch .tag{color:var(--ink);text-decoration:none;max-width:100%;overflow-wrap:anywhere}.gch .tag:hover{background:var(--line)}
 .tag.acc{background:var(--acs);color:var(--ink)}
 @media(max-width:600px){.chead{grid-template-columns:38% minmax(0,1fr);align-items:center;gap:16px}.chead h1{font-size:30px}.chead .sub{font-size:15px}.chead .row .btn span{display:none}}
 
@@ -715,11 +716,11 @@ function cIntro(c,t){let h='';
  ${c.refs.length?`<div class="refs" data-sort="Ref" data-p="${c.id}">${c.refs.map(r=>`<figure class="ref" data-sid="${r.id}"><img ${IM(r.img)} alt="${esc(r.caption||c.name)}" loading="lazy" decoding="async" draggable="false" data-zoom data-group="ref${c.id}" data-cap="${esc(capA(r.caption,r.artist))}">${EDIT?`<div class="rcap">${grip()}<input class="rc1" value="${esc(r.caption)}" placeholder="圖說，例如：正面三視圖" data-in="refcap" data-k="caption" data-c="${c.id}" data-i="${r.id}" aria-label="圖說"><input value="${esc(r.artist||'')}" placeholder="繪師" data-in="refcap" data-k="artist" data-c="${c.id}" data-i="${r.id}" aria-label="繪師"><input value="${esc(r.link||'')}" placeholder="繪師連結 https://" data-in="refcap" data-k="link" data-c="${c.id}" data-i="${r.id}" aria-label="繪師連結">${ctl('Ref',c.id,r.id,{edit:false,grip:false})}</div>`:(r.caption||r.artist?`<figcaption><span>${esc(r.caption)}</span>${r.artist?(safeUrl(r.link)?`<a class="by" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">${ic('brush')}${esc(r.artist)}</a>`:`<span class="by">${ic('brush')}${esc(r.artist)}</span>`):''}</figcaption>`:'')}</figure>`).join('')}</div>`:empty('還沒有設定圖。')}</section>`;
  return h}
 const wNames=g=>(g.with||[]).map(id=>C(id)).filter(Boolean).map(x=>x.name);
-function galCap(g){const w=wNames(g);return [g.artist?'繪師：'+g.artist:'',g.date,g.note,w.length?'同框：'+w.join('、'):''].filter(Boolean).join(' · ')}
+function galCap(g){const w=wNames(g);return [g.artist?'繪師：'+g.artist:'',g.date,g.note,w.length?'角色 '+w.join('、'):''].filter(Boolean).join(' · ')}
 const wOf=id=>S.worlds.find(w=>w.id===id);
 function sharedFor(c,t){const first=c.tabs.find(x=>x.type==='gallery');if(!first||first.id!==t.id)return[];const out=[];
  S.chars.forEach(o=>{if(o.id===c.id)return;o.tabs.forEach(x=>{if(x.type!=='gallery')return;x.items.forEach(g=>{if((g.with||[]).includes(c.id))out.push({g,o,x})})})});return out}
-const withLine=g=>{const ns=(g.with||[]).map(id=>C(id)).filter(Boolean);return ns.length?`<p class="gw">同框：${ns.map(x=>`<a href="#c-${x.id}">${esc(x.name)}</a>`).join('、')}</p>`:''};
+const withLine=g=>{const ns=(g.with||[]).map(id=>C(id)).filter(Boolean);return ns.length?`<div class="gch"><span>角色</span>${ns.map(x=>`<a class="tag" href="#c-${x.id}">${esc(x.name)}</a>`).join('')}</div>`:''};
 function charPick(sel,ownerId){const set=new Set(sel||[]),others=S.chars.filter(o=>o.id!==ownerId);if(!others.length)return '<p class="note" style="margin:0">還沒有其他角色可以勾選。</p>';
  const ow=(C(ownerId)||{}).worldId,ord=[...others.filter(o=>o.worldId===ow),...others.filter(o=>o.worldId!==ow)],multi=new Set(S.chars.map(c=>c.worldId)).size>1;
  return `<div class="cpick" data-cp>${ord.map(o=>`<button type="button" class="chip" data-cid="${o.id}" aria-pressed="${set.has(o.id)}">${esc(o.name)}${multi&&o.worldId!==ow?`<small>${esc((wOf(o.worldId)||{}).name||'')}</small>`:''}</button>`).join('')}</div>`}
